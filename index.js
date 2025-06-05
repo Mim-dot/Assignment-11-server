@@ -1,5 +1,5 @@
 const express = require("express");
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 require("dotenv").config();
 const cors = require("cors");
 const app = express();
@@ -22,10 +22,11 @@ async function run() {
     // Connect the client to the server	(optional starting in v4.7)
     // await client.connect();
     const allArtical=client.db('articalDB').collection('articals')
+      const usersCollection = client.db("articalDB").collection("loggedUsers");
   //post artical
  app.post('/articles',async(req,res)=>{
   const newArtical=req.body
-  console.log(newArtical);
+  //console.log(newArtical);
   const result = await allArtical.insertOne(newArtical);
   res.send(result)
  })
@@ -34,6 +35,106 @@ async function run() {
   const result = await allArtical.find().toArray();
   res.send(result)
  })
+//single
+app.get("/articles/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await allArtical.findOne(query);
+      res.send(result);
+    });
+// PATCH: Update likes count
+app.patch("/articles/:id/like", async (req, res) => {
+  const id = req.params.id;
+  const { likes } = req.body;
+
+  try {
+    const filter = { _id: new ObjectId(id) };
+    const updateDoc = {
+      $set: { likes: likes }, 
+    };
+
+    const result = await allArtical.updateOne(filter, updateDoc);
+    res.send(result);
+  } catch (error) {
+    console.error("Error updating likes:", error);
+    res.status(500).send({ message: "Failed to update like count" });
+  }
+});
+// PATCH: Add a comment
+app.patch("/articles/:id/comment", async (req, res) => {
+  const id = req.params.id;
+  const newComment = req.body;
+
+  try {
+    const result = await allArtical.updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $push: {
+          comments: {
+            user_name: newComment.user_name,
+            user_photo: newComment.user_photo,
+            comment: newComment.comment,
+            date: new Date(),
+          },
+        },
+      }
+    );
+    res.send(result);
+  } catch {
+    res.sendStatus(500); // Just sends a generic "Internal Server Error"
+  }
+});
+    //--delete--
+   app.delete("/articles/:id", async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+  const result = await allArtical.deleteOne(query);
+  res.send(result);
+});
+  //---update--
+    // app.get("/articles/:id", async (req, res) => {
+    //   const id = req.params.id;
+    //   const query = { _id: new ObjectId(id) };
+    //   const result = await allArtical.findOne(query);
+    //   res.send(result);
+    // });
+    app.put("/articles/:id", async (req, res) => {
+      const id = req.params.id;
+      const newUserData = req.body;
+      const filter = { _id: new ObjectId(id) };
+      const updateDoc = {
+        $set: newUserData,
+      };
+      const result = await allArtical.updateOne(filter, updateDoc);
+      res.send(result)
+    });
+
+ //--my post--
+    app.get("/articles/:id/my", async (req, res) => {
+      const { email } = req.query;
+      let query = {};
+      if (email) {
+        query = { userEmail: email };
+      }
+      const result = await allArtical.find(query).toArray();
+      res.send(result);
+    });
+    //--uid---
+    app.post("/users", async (req, res) => {
+      const userInfo = req.body;
+      console.log(userInfo);
+      const result = await usersCollection.insertOne(userInfo);
+      res.send(result);
+    });
+    //--------
+    app.get("/myarticals/:uid", async (req, res) => {
+      const uid = req.params.uid;
+      console.log(uid);
+      const query = { uid: uid };
+      const tasks = await allArtical.find(query).toArray();
+      console.log(tasks);
+      res.send(tasks);
+    });
 
 
 
@@ -54,3 +155,4 @@ app.get("/", (req, res) => {
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`);
 });
+
