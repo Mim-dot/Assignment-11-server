@@ -20,7 +20,7 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    // await client.connect();
     const allArtical=client.db('articalDB').collection('articals')
   //post artical
  app.post('/articles',async(req,res)=>{
@@ -29,11 +29,16 @@ async function run() {
   const result = await allArtical.insertOne(newArtical);
   res.send(result)
  })
+ //all articals
+  app.get('/articles',async(req,res)=>{
+  const result = await allArtical.find().toArray();
+  res.send(result)
+ })
 
 
 
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
+    // await client.db("admin").command({ ping: 1 });
     console.log(
       "Pinged your deployment. You successfully connected to MongoDB!"
     );
