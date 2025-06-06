@@ -42,17 +42,15 @@ app.get("/articles/:id", async (req, res) => {
       const result = await allArtical.findOne(query);
       res.send(result);
     });
-// PATCH: Update likes count
+//likes 
 app.patch("/articles/:id/like", async (req, res) => {
   const id = req.params.id;
   const { likes } = req.body;
-
   try {
     const filter = { _id: new ObjectId(id) };
     const updateDoc = {
       $set: { likes: likes }, 
     };
-
     const result = await allArtical.updateOne(filter, updateDoc);
     res.send(result);
   } catch (error) {
@@ -60,7 +58,7 @@ app.patch("/articles/:id/like", async (req, res) => {
     res.status(500).send({ message: "Failed to update like count" });
   }
 });
-// PATCH: Add a comment
+//comment
 app.patch("/articles/:id/comment", async (req, res) => {
   const id = req.params.id;
   const newComment = req.body;
@@ -91,7 +89,7 @@ app.patch("/articles/:id/comment", async (req, res) => {
   const result = await allArtical.deleteOne(query);
   res.send(result);
 });
-  //---update--
+     //---update--
     // app.get("/articles/:id", async (req, res) => {
     //   const id = req.params.id;
     //   const query = { _id: new ObjectId(id) };
@@ -110,8 +108,8 @@ app.patch("/articles/:id/comment", async (req, res) => {
     });
 
  //--my post--
-    app.get("/articles/:id/my", async (req, res) => {
-      const { email } = req.query;
+    app.get("/myarticles", async (req, res) => {
+      const  email  = req.query;
       let query = {};
       if (email) {
         query = { userEmail: email };
@@ -119,6 +117,7 @@ app.patch("/articles/:id/comment", async (req, res) => {
       const result = await allArtical.find(query).toArray();
       res.send(result);
     });
+  
     //--uid---
     app.post("/users", async (req, res) => {
       const userInfo = req.body;
@@ -135,7 +134,20 @@ app.patch("/articles/:id/comment", async (req, res) => {
       console.log(tasks);
       res.send(tasks);
     });
-
+   // Get 6 tasks with the nearest deadlines
+    app.get("/featured" , async (req, res) => {
+      try {
+        const tasks = await allArtical
+          .find({})
+          .sort({ deadline: 1 })
+          .limit(6)
+          .toArray();
+        res.send(tasks);
+      } catch (error) {
+        console.error("Error fetching featured tasks:", error);
+        res.status(500).send({ message: "Failed to fetch featured tasks" });
+      }
+    });
 
 
     // Send a ping to confirm a successful connection
