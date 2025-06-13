@@ -17,6 +17,40 @@ const client = new MongoClient(uri, {
   },
 });
 
+const admin = require("firebase-admin");
+const serviceAccount = require("./assi-11-firebase-key.json");
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+
+
+const verifyFireBaseToken =async(req,res,next)=>{
+const authHeader=req.headers?.authorization
+if (!authHeader || !authHeader.startsWith('Bearer ')) {
+return res.status(401).send({message:'unauthorized access'})
+}
+const token =authHeader.split(' ')[1];
+try{
+  const decoded =await admin.auth().verifyIdToken(token)
+  console.log('decoded',decoded);
+  req.decoded = decoded
+  next()
+} catch(error){
+  return res.status(401).send({message:"unauthorized access"})
+}
+//console.log('token in the middle',token);
+
+
+}
+
+const verifyTokenEmail =(req,res,next)=>{
+
+  if (req.query.email !==req.decoded.email) {
+    res.status(403).send({message:'forbidden access'})
+  }
+  next()
+}
+
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
@@ -119,32 +153,29 @@ app.patch("/articles/:id/comment", async (req, res) => {
     });
 
  //--my post--
-    app.get("/myarticles", async (req, res) => {
-      const  email  = req.query;
-      let query = {};
-      if (email) {
-        query = { userEmail: email };
-      }
+    app.get("/myarticles",verifyFireBaseToken,verifyTokenEmail, async (req, res) => {
+      const email  = req.query.email;
+     //  console.log('req header',req.headers)
+     //  if (email !==req.decoded.email) {
+     //   return res.status.apply(403).message({message:'forbidden access'})
+     //  }
+      const query ={ email }
       const result = await allArtical.find(query).toArray();
       res.send(result);
     });
-  
-    //--uid---
-    app.post("/users", async (req, res) => {
-      const userInfo = req.body;
-      console.log(userInfo);
-      const result = await usersCollection.insertOne(userInfo);
-      res.send(result);
-    });
-    //--------
-    app.get("/myarticals/:uid", async (req, res) => {
-      const uid = req.params.uid;
-      console.log(uid);
-      const query = { uid: uid };
-      const tasks = await allArtical.find(query).toArray();
-      console.log(tasks);
-      res.send(tasks);
-    });
+
+    //----url----
+    // app.get("/myarticals/:uid",verifyFireBaseToken, async (req, res) => {
+    //   const uid = req.params.uid;
+    //  //console.log('req header',req.headers);
+    //  if (uid !==req.decoded.uid) {
+    //   return res.status.apply(403).message({message:'forbidden access'})
+    //  }
+    //   const query = { uid: uid };
+    //   const tasks = await allArtical.find(query).toArray();
+    //   //console.log(tasks);
+    //   res.send(tasks);
+    // });
    // Get 6 tasks with the nearest deadlines
     app.get("/featured" , async (req, res) => {
       try {
@@ -161,6 +192,14 @@ app.patch("/articles/:id/comment", async (req, res) => {
     });
 
 
+ 
+    //--uid---
+    app.post("/users", async (req, res) => {
+      const userInfo = req.body;
+      //console.log(userInfo);
+      const result = await usersCollection.insertOne(userInfo);
+      res.send(result);
+    });
 
 
 
