@@ -54,7 +54,7 @@ const verifyTokenEmail =(req,res,next)=>{
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-     await client.connect();
+     //await client.connect();
     const allArtical=client.db('articalDB').collection('articals')
       const usersCollection = client.db("articalDB").collection("loggedUsers");
   //post artical
@@ -206,9 +206,9 @@ app.patch("/articles/:id/comment", async (req, res) => {
 
     // Send a ping to confirm a successful connection
     // await client.db("admin").command({ ping: 1 });
-    console.log(
-      "Pinged your deployment. You successfully connected to MongoDB!"
-    );
+    // console.log(
+    //   "Pinged your deployment. You successfully connected to MongoDB!"
+    // );
   } finally {
   }
 }
