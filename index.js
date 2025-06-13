@@ -24,24 +24,24 @@ admin.initializeApp({
 });
 
 
-const verifyFireBaseToken =async(req,res,next)=>{
-const authHeader=req.headers?.authorization
-if (!authHeader || !authHeader.startsWith('Bearer ')) {
-return res.status(401).send({message:'unauthorized access'})
-}
-const token =authHeader.split(' ')[1];
-try{
-  const decoded =await admin.auth().verifyIdToken(token)
-  console.log('decoded',decoded);
-  req.decoded = decoded
-  next()
-} catch(error){
-  return res.status(401).send({message:"unauthorized access"})
-}
-//console.log('token in the middle',token);
 
+const verifyFireBaseToken = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
 
-}
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).send({ message: "Unauthorized: No token" });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  try {
+    const decoded = await admin.auth().verifyIdToken(token);
+    req.decoded = decoded; 
+    next();
+  } catch (error) {
+    return res.status(401).send({ message: "Unauthorized: Invalid token" });
+  }
+};
 
 const verifyTokenEmail =(req,res,next)=>{
 
@@ -135,30 +135,46 @@ app.patch("/articles/:id/comment", async (req, res) => {
   res.send(result);
 });
      //---update--
-    // app.get("/articles/:id", async (req, res) => {
-    //   const id = req.params.id;
-    //   const query = { _id: new ObjectId(id) };
-    //   const result = await allArtical.findOne(query);
-    //   res.send(result);
-    // });
-    app.put("/articles/:id", async (req, res) => {
+    app.get("/articles/:id",verifyFireBaseToken,verifyTokenEmail, async (req, res) => {
       const id = req.params.id;
-      const newUserData = req.body;
-      const filter = { _id: new ObjectId(id) };
-      const updateDoc = {
-        $set: newUserData,
-      };
-      const result = await allArtical.updateOne(filter, updateDoc);
-      res.send(result)
+      const query = { _id: new ObjectId(id) };
+      const result = await allArtical.findOne(query);
+      res.send(result);
     });
+ 
+app.put("/articles/:id", verifyFireBaseToken, async (req, res) => {
+  const id = req.params.id;
+  const newUserData = req.body;
+  const filter = { _id: new ObjectId(id) };
 
- //--my post--
+  try {
+    const article = await allArtical.findOne(filter);
+
+    if (!article) {
+      return res.status(404).send({ message: "Article not found" });
+    }
+
+    // ✅ Only the creator can update
+    if (article.email !== req.decoded.email) {
+      return res.status(403).send({ message: "Forbidden: You are not the creator" });
+    }
+
+    const updateDoc = {
+      $set: newUserData,
+    };
+
+    const result = await allArtical.updateOne(filter, updateDoc);
+    res.send({ result });
+  } catch (error) {
+    console.error("Error updating article:", error);
+    res.status(500).send({ message: "Internal server error" });
+  }
+});
+
+
+ //-- my post --
     app.get("/myarticles",verifyFireBaseToken,verifyTokenEmail, async (req, res) => {
       const email  = req.query.email;
-     //  console.log('req header',req.headers)
-     //  if (email !==req.decoded.email) {
-     //   return res.status.apply(403).message({message:'forbidden access'})
-     //  }
       const query ={ email }
       const result = await allArtical.find(query).toArray();
       res.send(result);
