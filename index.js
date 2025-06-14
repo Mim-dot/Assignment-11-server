@@ -165,17 +165,17 @@ app.put("/articles/:id", verifyFireBaseToken, async (req, res) => {
       return res.status(404).send({ message: "Article not found" });
     }
 
-    // ✅ Only the creator can update
     if (article.email !== req.decoded.email) {
       return res.status(403).send({ message: "Forbidden: You are not the creator" });
     }
-
     const updateDoc = {
       $set: newUserData,
     };
 
     const result = await allArtical.updateOne(filter, updateDoc);
+    //console.log(result);
     res.send({ result });
+   
   } catch (error) {
     console.error("Error updating article:", error);
     res.status(500).send({ message: "Internal server error" });
