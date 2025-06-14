@@ -58,7 +58,7 @@ async function run() {
     const allArtical=client.db('articalDB').collection('articals')
       const usersCollection = client.db("articalDB").collection("loggedUsers");
   //post artical
- app.post('/articles',async(req,res)=>{
+ app.post('/articles',verifyFireBaseToken,verifyTokenEmail,async(req,res)=>{
   const newArtical=req.body
   //console.log(newArtical);
   const result = await allArtical.insertOne(newArtical);
