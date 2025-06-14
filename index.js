@@ -1,4 +1,5 @@
 const express = require("express");
+const admin = require("firebase-admin");
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 require("dotenv").config();
 const cors = require("cors");
@@ -16,12 +17,22 @@ const client = new MongoClient(uri, {
     deprecationErrors: true,
   },
 });
+//---
+const decoded = Buffer.from(
+  process.env.FB_SERVICE_ACCOUNT_KEY,
+  "base64"
+).toString("utf8");
+var serviceAccount = JSON.parse(decoded);
 
-const admin = require("firebase-admin");
-const serviceAccount = require("./assi-11-firebase-key.json");
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+  credential: admin.credential.cert(serviceAccount),
 });
+//---
+
+// const serviceAccount = require("./assi-11-firebase-key.json");
+// admin.initializeApp({
+//   credential: admin.credential.cert(serviceAccount)
+// });
 
 
 
