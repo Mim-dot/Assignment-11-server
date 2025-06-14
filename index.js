@@ -34,8 +34,6 @@ admin.initializeApp({
 //   credential: admin.credential.cert(serviceAccount)
 // });
 
-
-
 const verifyFireBaseToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
@@ -47,149 +45,164 @@ const verifyFireBaseToken = async (req, res, next) => {
 
   try {
     const decoded = await admin.auth().verifyIdToken(token);
-    req.decoded = decoded; 
+    req.decoded = decoded;
     next();
   } catch (error) {
     return res.status(401).send({ message: "Unauthorized: Invalid token" });
   }
 };
 
-const verifyTokenEmail =(req,res,next)=>{
-
-  if (req.query.email !==req.decoded.email) {
-    res.status(403).send({message:'forbidden access'})
+const verifyTokenEmail = (req, res, next) => {
+  if (req.query.email !== req.decoded.email) {
+    res.status(403).send({ message: "forbidden access" });
   }
-  next()
-}
+  next();
+};
 
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-     //await client.connect();
-    const allArtical=client.db('articalDB').collection('articals')
-      const usersCollection = client.db("articalDB").collection("loggedUsers");
-  //post artical
- app.post('/articles',verifyFireBaseToken,verifyTokenEmail,async(req,res)=>{
-  const newArtical=req.body
-  //console.log(newArtical);
-  const result = await allArtical.insertOne(newArtical);
-  res.send(result)
- })
- //all articals
-  app.get('/articles',async(req,res)=>{
-    const {  sort } = req.query
-    // const sortOrder = sort === "asc" ? 1 : -1;
-    // const { difficultyFilterParams } = req.query;
+    //await client.connect();
+    const allArtical = client.db("articalDB").collection("articals");
+    const usersCollection = client.db("articalDB").collection("loggedUsers");
+    //post artical
+    app.post(
+      "/articles",
+      verifyFireBaseToken,
+      verifyTokenEmail,
+      async (req, res) => {
+        const newArtical = req.body;
+        //console.log(newArtical);
+        const result = await allArtical.insertOne(newArtical);
+        res.send(result);
+      }
+    );
+    //all articals
+    app.get("/articles", async (req, res) => {
+      const { sort } = req.query;
+      // const sortOrder = sort === "asc" ? 1 : -1;
+      // const { difficultyFilterParams } = req.query;
       let query = {};
       if (sort) {
         query = {
           category: { $regex: sort, $options: "i" },
         };
       }
-  const result = await allArtical.find(query).toArray();
-  res.send(result)
- })
- //--filter
- 
-//single
-app.get("/articles/:id", async (req, res) => {
-      const id = req.params.id;
-      const query = { _id: new ObjectId(id) };
-      const result = await allArtical.findOne(query);
-      res.send(result);
-    });
-//likes 
-app.patch("/articles/:id/like", async (req, res) => {
-  const id = req.params.id;
-  const { likes } = req.body;
-  try {
-    const filter = { _id: new ObjectId(id) };
-    const updateDoc = {
-      $set: { likes: likes }, 
-    };
-    const result = await allArtical.updateOne(filter, updateDoc);
-    res.send(result);
-  } catch (error) {
-    console.error("Error updating likes:", error);
-    res.status(500).send({ message: "Failed to update like count" });
-  }
-});
-//comment
-app.patch("/articles/:id/comment", async (req, res) => {
-  const id = req.params.id;
-  const newComment = req.body;
-
-  try {
-    const result = await allArtical.updateOne(
-      { _id: new ObjectId(id) },
-      {
-        $push: {
-          comments: {
-            user_name: newComment.user_name,
-            user_photo: newComment.user_photo,
-            comment: newComment.comment,
-            date: new Date(),
-          },
-        },
-      }
-    );
-    res.send(result);
-  } catch {
-    res.sendStatus(500); 
-  }
-});
-    //--delete--
-   app.delete("/articles/:id", async (req, res) => {
-  const id = req.params.id;
-  const query = { _id: new ObjectId(id) };
-  const result = await allArtical.deleteOne(query);
-  res.send(result);
-});
-     //---update--
-    app.get("/articles/:id",verifyFireBaseToken,verifyTokenEmail, async (req, res) => {
-      const id = req.params.id;
-      const query = { _id: new ObjectId(id) };
-      const result = await allArtical.findOne(query);
-      res.send(result);
-    });
- 
-app.put("/articles/:id", verifyFireBaseToken, async (req, res) => {
-  const id = req.params.id;
-  const newUserData = req.body;
-  const filter = { _id: new ObjectId(id) };
-
-  try {
-    const article = await allArtical.findOne(filter);
-
-    if (!article) {
-      return res.status(404).send({ message: "Article not found" });
-    }
-
-    if (article.email !== req.decoded.email) {
-      return res.status(403).send({ message: "Forbidden: You are not the creator" });
-    }
-    const updateDoc = {
-      $set: newUserData,
-    };
-
-    const result = await allArtical.updateOne(filter, updateDoc);
-    //console.log(result);
-    res.send({ result });
-   
-  } catch (error) {
-    console.error("Error updating article:", error);
-    res.status(500).send({ message: "Internal server error" });
-  }
-});
-
-
- //-- my post --
-    app.get("/myarticles",verifyFireBaseToken,verifyTokenEmail, async (req, res) => {
-      const email  = req.query.email;
-      const query ={ email }
       const result = await allArtical.find(query).toArray();
       res.send(result);
     });
+    //--filter
+
+    //single
+    app.get("/articles/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await allArtical.findOne(query);
+      res.send(result);
+    });
+    //likes
+    app.patch("/articles/:id/like", async (req, res) => {
+      const id = req.params.id;
+      const { likes } = req.body;
+      try {
+        const filter = { _id: new ObjectId(id) };
+        const updateDoc = {
+          $set: { likes: likes },
+        };
+        const result = await allArtical.updateOne(filter, updateDoc);
+        res.send(result);
+      } catch (error) {
+        console.error("Error updating likes:", error);
+        res.status(500).send({ message: "Failed to update like count" });
+      }
+    });
+    //comment
+    app.patch("/articles/:id/comment", async (req, res) => {
+      const id = req.params.id;
+      const newComment = req.body;
+
+      try {
+        const result = await allArtical.updateOne(
+          { _id: new ObjectId(id) },
+          {
+            $push: {
+              comments: {
+                user_name: newComment.user_name,
+                user_photo: newComment.user_photo,
+                user_email: newComment.user_email,
+                comment: newComment.comment,
+                date: new Date(),
+              },
+            },
+          }
+        );
+        res.send(result);
+      } catch {
+        res.sendStatus(500);
+      }
+    });
+    //--delete--
+    app.delete("/articles/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await allArtical.deleteOne(query);
+      res.send(result);
+    });
+    //---update--
+    app.get(
+      "/articles/:id",
+      verifyFireBaseToken,
+      verifyTokenEmail,
+      async (req, res) => {
+        const id = req.params.id;
+        const query = { _id: new ObjectId(id) };
+        const result = await allArtical.findOne(query);
+        res.send(result);
+      }
+    );
+
+    app.put("/articles/:id", verifyFireBaseToken, async (req, res) => {
+      const id = req.params.id;
+      const newUserData = req.body;
+      const filter = { _id: new ObjectId(id) };
+
+      try {
+        const article = await allArtical.findOne(filter);
+
+        if (!article) {
+          return res.status(404).send({ message: "Article not found" });
+        }
+
+        if (article.email !== req.decoded.email) {
+          return res
+            .status(403)
+            .send({ message: "Forbidden: You are not the creator" });
+        }
+        const updateDoc = {
+          $set: newUserData,
+        };
+
+        const result = await allArtical.updateOne(filter, updateDoc);
+        //console.log(result);
+        res.send({ result });
+      } catch (error) {
+        console.error("Error updating article:", error);
+        res.status(500).send({ message: "Internal server error" });
+      }
+    });
+
+    //-- my post --
+    app.get(
+      "/myarticles",
+      verifyFireBaseToken,
+      verifyTokenEmail,
+      async (req, res) => {
+        const email = req.query.email;
+        const query = { email };
+        const result = await allArtical.find(query).toArray();
+        res.send(result);
+      }
+    );
 
     //----url----
     // app.get("/myarticals/:uid",verifyFireBaseToken, async (req, res) => {
@@ -203,8 +216,8 @@ app.put("/articles/:id", verifyFireBaseToken, async (req, res) => {
     //   //console.log(tasks);
     //   res.send(tasks);
     // });
-   // Get 6 tasks with the nearest deadlines
-    app.get("/featured" , async (req, res) => {
+    // Get 6 tasks with the nearest deadlines
+    app.get("/featured", async (req, res) => {
       try {
         const tasks = await allArtical
           .find({})
@@ -218,8 +231,6 @@ app.put("/articles/:id", verifyFireBaseToken, async (req, res) => {
       }
     });
 
-
- 
     //--uid---
     app.post("/users", async (req, res) => {
       const userInfo = req.body;
@@ -227,9 +238,6 @@ app.put("/articles/:id", verifyFireBaseToken, async (req, res) => {
       const result = await usersCollection.insertOne(userInfo);
       res.send(result);
     });
-
-
-
 
     // Send a ping to confirm a successful connection
     // await client.db("admin").command({ ping: 1 });
@@ -248,4 +256,3 @@ app.get("/", (req, res) => {
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`);
 });
-
