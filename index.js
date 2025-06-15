@@ -93,10 +93,11 @@ async function run() {
     //--filter
 
     //single
-    app.get("/articles/:id", async (req, res) => {
+    app.get("/articles/:id",verifyFireBaseToken, async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const result = await allArtical.findOne(query);
+      if (!result) return res.status(404).send({ message: "Article not found" });
       res.send(result);
     });
     //likes
