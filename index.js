@@ -76,8 +76,6 @@ async function run() {
     //all articals
     app.get(
       "/articles",
-      verifyFireBaseToken,
-
       async (req, res) => {
         const { sort } = req.query;
         let query = {};
