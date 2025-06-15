@@ -46,6 +46,7 @@ const verifyFireBaseToken = async (req, res, next) => {
   try {
     const decoded = await admin.auth().verifyIdToken(token);
     req.decoded = decoded;
+    console.log("Decoded token:", req.decoded);
     next();
   } catch (error) {
     return res.status(401).send({ message: "Unauthorized: Invalid token" });
@@ -66,31 +67,29 @@ async function run() {
     const allArtical = client.db("articalDB").collection("articals");
     const usersCollection = client.db("articalDB").collection("loggedUsers");
     //post artical
-    app.post(
+    app.post("/articles", verifyFireBaseToken, async (req, res) => {
+      const newArtical = req.body;
+      //console.log(newArtical);
+      const result = await allArtical.insertOne(newArtical);
+      res.send(result);
+    });
+    //all articals
+    app.get(
       "/articles",
       verifyFireBaseToken,
-      verifyTokenEmail,
+
       async (req, res) => {
-        const newArtical = req.body;
-        //console.log(newArtical);
-        const result = await allArtical.insertOne(newArtical);
+        const { sort } = req.query;
+        let query = {};
+        if (sort) {
+          query = {
+            category: { $regex: sort, $options: "i" },
+          };
+        }
+        const result = await allArtical.find(query).toArray();
         res.send(result);
       }
     );
-    //all articals
-    app.get("/articles", async (req, res) => {
-      const { sort } = req.query;
-      // const sortOrder = sort === "asc" ? 1 : -1;
-      // const { difficultyFilterParams } = req.query;
-      let query = {};
-      if (sort) {
-        query = {
-          category: { $regex: sort, $options: "i" },
-        };
-      }
-      const result = await allArtical.find(query).toArray();
-      res.send(result);
-    });
     //--filter
 
     //single
