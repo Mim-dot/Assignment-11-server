@@ -37,7 +37,7 @@ admin.initializeApp({
 const verifyFireBaseToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!authHeader || !authHeader.startsWith("Bearer")) {
     return res.status(401).send({ message: "Unauthorized: No token" });
   }
 
@@ -66,15 +66,18 @@ async function run() {
     //await client.connect();
     const allArtical = client.db("articalDB").collection("articals");
     const usersCollection = client.db("articalDB").collection("loggedUsers");
-    //post artical
-    app.post("/articles", verifyFireBaseToken, async (req, res) => {
+    
+    //post-artical
+      
+      app.post("/articles", verifyFireBaseToken, async (req, res) => {
       const newArtical = req.body;
-      //console.log(newArtical);
+      console.log(newArtical);
       const result = await allArtical.insertOne(newArtical);
       res.send(result);
-    });
-    //all articals
-    app.get(
+     });
+    
+     //all articals
+     app.get(
       "/articles",
       async (req, res) => {
         const { sort } = req.query;
@@ -163,14 +166,11 @@ async function run() {
       const id = req.params.id;
       const newUserData = req.body;
       const filter = { _id: new ObjectId(id) };
-
       try {
         const article = await allArtical.findOne(filter);
-
         if (!article) {
           return res.status(404).send({ message: "Article not found" });
         }
-
         if (article.email !== req.decoded.email) {
           return res
             .status(403)
